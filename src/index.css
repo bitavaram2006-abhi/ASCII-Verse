@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+/* Shared design system tokens (used by both mobile & desktop layouts) */
+:root {
+  /* Colors — Pure black + white neon theme */
+  --av-primary: #ffffff;
+  --av-on-primary: #000000;
+  --av-secondary: #c6c6c7;
+  --av-accent: #ffffff;
+  --av-error: #ff5449;
+  --av-bg: #000000;
+  --av-surface-lowest: #050505;
+  --av-surface-low: #0a0a0a;
+  --av-surface: #111111;
+  --av-surface-high: #1a1a1a;
+  --av-surface-highest: #242424;
+  --av-text: #ffffff;
+  --av-text-muted: #a1a1aa;
+  --av-outline: #52525b;
+  --av-outline-variant: #27272a;
+  --av-glow: rgba(255, 255, 255, 0.32);
+
+  /* Typography */
+  --av-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing scale */
+  --av-space-xs: 4px;
+  --av-space-sm: 8px;
+  --av-space-md: 16px;
+  --av-space-lg: 24px;
+  --av-space-xl: 32px;
+  --av-space-section: 48px;
+  --av-touch-target: 48px;
+}
+
+@theme {
+  --color-primary: var(--av-primary);
+  --color-on-primary: var(--av-on-primary);
+  --color-primary-container: var(--av-surface-high);
+  --color-on-primary-container: var(--av-text);
+  --color-secondary: var(--av-secondary);
+  --color-on-secondary: #000000;
+  --color-secondary-container: #141414;
+  --color-on-secondary-container: #e2e2e2;
+  --color-accent: var(--av-accent);
+  --color-tertiary: var(--av-accent);
+  --color-on-tertiary: #000000;
+  --color-error: var(--av-error);
+  --color-on-error: #000000;
+  --color-success: var(--av-accent);
+  --color-on-success: #000000;
+  --color-background: var(--av-bg);
+  --color-on-background: var(--av-text);
+  --color-surface: var(--av-bg);
+  --color-surface-container-lowest: var(--av-surface-lowest);
+  --color-surface-container-low: var(--av-surface-low);
+  --color-surface-container: var(--av-surface);
+  --color-surface-container-high: var(--av-surface-high);
+  --color-surface-container-highest: var(--av-surface-highest);
+  --color-on-surface: var(--av-text);
+  --color-on-surface-variant: var(--av-text-muted);
+  --color-outline: var(--av-outline);
+  --color-outline-variant: var(--av-outline-variant);
+
+  --font-mono: var(--av-font-mono);
+  --font-display: var(--av-font-mono);
+  --font-body: var(--av-font-mono);
+
+  --spacing-gutter-xs: var(--av-space-xs);
+  --spacing-gutter-sm: var(--av-space-sm);
+  --spacing-gutter-md: var(--av-space-md);
+  --spacing-gutter-lg: var(--av-space-lg);
+  --spacing-gutter-xl: var(--av-space-xl);
+  --spacing-section: var(--av-space-section);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+    background-color: var(--av-bg);
+    color: var(--av-text);
+    font-family: var(--av-font-mono);
+  }
+
+  * {
+    border-color: var(--av-outline-variant);
+  }
+}
+
+.min-h-dvh-screen {
+  min-height: 100dvh;
+}
+
+/* Custom sharp range slider matching terminal design */
+input[type="range"].ascii-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: var(--av-surface-highest);
+  border: 1px solid var(--av-outline-variant);
+  outline: none;
+}
+
+@media (min-width: 640px) {
+  input[type="range"].ascii-slider {
+    height: 4px;
+  }
+}
+
+input[type="range"].ascii-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--av-accent);
+  border: 1px solid #000000;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.75), 0 0 18px var(--av-glow);
+  cursor: pointer;
+}
+
+input[type="range"].ascii-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 0px;
+  background: var(--av-accent);
+  border: 1px solid #000000;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.75), 0 0 18px var(--av-glow);
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  input[type="range"].ascii-slider::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+  }
+  input[type="range"].ascii-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+input[type="range"].ascii-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--av-accent);
+  outline-offset: 2px;
+}
+
+input[type="range"].ascii-slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--av-accent);
+  outline-offset: 2px;
+}
+
+/* Subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--av-surface-lowest);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--av-outline-variant);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--av-accent);
+}

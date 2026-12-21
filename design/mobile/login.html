@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login (Mobile) — ASCII Verse</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#FFFFFF',
+                        'on-primary': '#000000',
+                        'primary-container': '#1A1A1A',
+                        'on-primary-container': '#FFFFFF',
+                        'secondary': '#C6C6C7',
+                        'on-secondary': '#000000',
+                        'secondary-container': '#141414',
+                        'on-secondary-container': '#E2E2E2',
+                        'tertiary': '#4ADE80',
+                        'on-tertiary': '#000000',
+                        'accent': '#00FF9C',
+                        'on-accent': '#000000',
+                        'error': '#FF5449',
+                        'on-error': '#000000',
+                        'success': '#4ADE80',
+                        'on-success': '#000000',
+                        'background': '#000000',
+                        'on-background': '#FFFFFF',
+                        'surface': '#000000',
+                        'surface-container-lowest': '#050505',
+                        'surface-container-low': '#0A0A0A',
+                        'surface-container': '#111111',
+                        'surface-container-high': '#1A1A1A',
+                        'surface-container-highest': '#242424',
+                        'on-surface': '#FFFFFF',
+                        'on-surface-variant': '#A1A1AA',
+                        'outline': '#52525B',
+                        'outline-variant': '#27272A',
+                    },
+                    borderRadius: {
+                        'none': '0px',
+                        'sm': '0px',
+                        'DEFAULT': '0px',
+                        'md': '2px',
+                        'lg': '4px',
+                        'full': '9999px',
+                    },
+                    spacing: {
+                        'gutter-xs': '4px',
+                        'gutter-sm': '8px',
+                        'gutter-md': '16px',
+                        'gutter-lg': '24px',
+                        'gutter-xl': '32px',
+                        'section': '48px',
+                        'page-margin': '24px',
+                    },
+                    fontFamily: {
+                        'display': ['"JetBrains Mono"', 'sans-serif'],
+                        'headline': ['"JetBrains Mono"', 'sans-serif'],
+                        'title': ['"JetBrains Mono"', 'sans-serif'],
+                        'body': ['"JetBrains Mono"', 'sans-serif'],
+                        'label': ['"JetBrains Mono"', 'sans-serif'],
+                    },
+                    fontSize: {
+                        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.02em', fontWeight: '700' }],
+                        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+                        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.01em', fontWeight: '700' }],
+                        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '600' }],
+                        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '600' }],
+                        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '600' }],
+                        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '400' }],
+                        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+                        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '400' }],
+                        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.02em', fontWeight: '600' }],
+                        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.04em', fontWeight: '500' }],
+                        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.06em', fontWeight: '500' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '100ms',
+                        'surface-enter': '200ms',
+                    },
+                    transitionDelay: {
+                        'state-change': '0ms',
+                        'surface-enter': '0ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+                    },
+                },
+            },
+        };
+        if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+        rel="stylesheet">
+    <style>
+        .material-symbols-outlined,
+        .material-symbols-rounded,
+        .material-symbols-sharp,
+        .material-icons {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @keyframes asciiFloat {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+                opacity: var(--op, 0.2);
+            }
+
+            50% {
+                transform: translateY(-8px);
+                opacity: calc(var(--op, 0.2) * 1.35);
+            }
+        }
+
+        .ascii-particle {
+            animation: asciiFloat var(--dur, 7s) ease-in-out var(--delay, 0s) infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ascii-particle {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+    <div class="relative min-h-[884px] w-full flex flex-col justify-between px-gutter-md py-gutter-xl overflow-x-hidden bg-surface"
+        data-stitch-vh="min-h-[884px]===min-h-screen">
+
+        <!-- Sparse Floating ASCII Symbol Field (Mobile-tuned) -->
+        <div id="ascii-bg" aria-hidden="true" class="pointer-events-none select-none fixed inset-0 overflow-hidden z-0">
+        </div>
+
+        <!-- Top Brand Header -->
+        <header class="relative z-10 w-full flex flex-col items-center text-center gap-gutter-sm pt-gutter-md">
+            <pre aria-label="ASCII VERSE"
+                class="font-display text-body-sm leading-tight text-primary select-none drop-shadow-[0_0_12px_rgba(255,255,255,0.4)] overflow-x-auto max-w-full">▄▀█ █▀ █▀▀ █ █   █ █ █▀▀ █▀█ █▀ █▀▀
+█▀█ ▄█ █▄▄ █ █   ▀▄▀ ██▄ █▀▄ ▄█ ██▄</pre>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                Turn pixels into symbols.
+            </p>
+        </header>
+
+        <!-- Single-Column Auth Card -->
+        <main class="relative z-10 w-full my-gutter-lg">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated"
+                class="w-full bg-surface-container-low/80 backdrop-blur-md border border-outline-variant p-gutter-lg rounded-none shadow-[0_0_40px_rgba(255,255,255,0.07)] flex flex-col gap-gutter-md">
+                <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+                    <!-- Email Field -->
+                    <label data-component-id="input-field-text" data-component-type="input-field"
+                        data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+                        <span data-design-text-token="label-md"
+                            class="font-label text-label-md text-on-surface-variant uppercase tracking-wider">Email</span>
+                        <input id="email-input" type="email" required autocomplete="email" inputmode="email"
+                            placeholder="operator@asciiverse.io"
+                            class="w-full min-h-[48px] bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant px-gutter-md py-gutter-sm rounded-none font-body text-body-md focus:border-primary focus:ring-0 focus:outline-none transition-colors duration-state-change">
+                    </label>
+
+                    <!-- Password Field -->
+                    <label data-component-id="input-field-text" data-component-type="input-field"
+                        data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+                        <span data-design-text-token="label-md"
+                            class="font-label text-label-md text-on-surface-variant uppercase tracking-wider">Password</span>
+                        <div class="relative flex items-center w-full">
+                            <input id="password-input" type="password" required autocomplete="current-password"
+                                placeholder="••••••••••••"
+                                class="w-full min-h-[48px] bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant pl-gutter-md pr-12 py-gutter-sm rounded-none font-body text-body-md focus:border-primary focus:ring-0 focus:outline-none transition-colors duration-state-change">
+                            <button id="toggle-password" type="button" aria-label="Show password"
+                                class="absolute right-1 inline-flex items-center justify-center w-10 h-10 text-on-surface-variant hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary">
+                                <span id="toggle-password-icon" class="material-symbols-outlined text-[20px]"
+                                    aria-hidden="true">visibility</span>
+                            </button>
+                        </div>
+                    </label>
+
+                    <!-- Full-Width Thumb-Friendly Login Button -->
+                    <button data-component-id="button-primary" data-component-type="button"
+                        data-component-variant="primary" type="submit"
+                        class="mt-gutter-xs w-full min-h-[48px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary border border-primary px-gutter-lg py-gutter-md rounded-none font-label text-label-lg transition-colors duration-state-change hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 shadow-[0_0_24px_rgba(255,255,255,0.28)]">
+                        <span data-design-text-token="label-lg">Login</span>
+                    </button>
+                </form>
+
+                <!-- Divider -->
+                <div class="flex items-center gap-gutter-md">
+                    <div class="h-px flex-1 bg-outline-variant"></div>
+                    <span data-design-text-token="label-sm"
+                        class="font-label text-label-sm text-on-surface-variant uppercase">or</span>
+                    <div class="h-px flex-1 bg-outline-variant"></div>
+                </div>
+
+                <!-- Full-Width Continue with Google Button -->
+                <button id="google-btn" data-component-id="button-with-icon" data-component-type="button"
+                    data-component-variant="with-icon" type="button"
+                    class="w-full min-h-[48px] inline-flex items-center justify-center gap-gutter-sm bg-surface-container-low text-on-surface border border-outline-variant px-gutter-lg py-gutter-md rounded-none font-label text-label-lg transition-colors duration-state-change hover:border-primary hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path
+                            d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z">
+                        </path>
+                    </svg>
+                    <span data-design-text-token="label-lg">Continue with Google</span>
+                </button>
+            </article>
+        </main>
+
+        <!-- Bottom Sign Up Link -->
+        <footer class="relative z-10 w-full flex items-center justify-center gap-gutter-xs pb-gutter-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">New terminal
+                user?</span>
+            <a href="#signup" id="signup-link" data-design-text-token="label-md"
+                class="font-label text-label-md text-primary underline underline-offset-4 hover:text-secondary focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary py-gutter-xs px-gutter-xs">Sign
+                up</a>
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            const container = document.getElementById('ascii-bg');
+            const glyphs = ['@', '#', '$', '%', '&', '*', '+', '=', '/', '\\', '<', '>', '{', '}', '0', '1'];
+            const count = 18; // Lighter density for mobile readability
+            let seed = 4219;
+            function rand() {
+                seed = (seed * 16807) % 2147483647;
+                return (seed - 1) / 2147483646;
+            }
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < count; i++) {
+                const span = document.createElement('span');
+                const glyph = glyphs[Math.floor(rand() * glyphs.length)];
+                const left = (rand() * 90 + 5).toFixed(2);
+                const top = (rand() * 90 + 5).toFixed(2);
+                const size = Math.floor(rand() * 12) + 12; // 12px - 23px
+                const opacity = (rand() * 0.22 + 0.08).toFixed(2);
+                const dur = (rand() * 5 + 5).toFixed(1) + 's';
+                const delay = (rand() * -5).toFixed(1) + 's';
+
+                span.textContent = glyph;
+                span.className = 'ascii-particle absolute font-body text-primary';
+                span.style.left = left + '%';
+                span.style.top = top + '%';
+                span.style.fontSize = size + 'px';
+                span.style.setProperty('--op', opacity);
+                span.style.setProperty('--dur', dur);
+                span.style.setProperty('--delay', delay);
+                if (parseFloat(opacity) > 0.22) {
+                    span.style.textShadow = '0 0 10px rgba(255, 255, 255, 0.55)';
+                }
+                frag.appendChild(span);
+            }
+            container.appendChild(frag);
+
+            // Password visibility toggle
+            const pwdInput = document.getElementById('password-input');
+            const toggleBtn = document.getElementById('toggle-password');
+            const toggleIcon = document.getElementById('toggle-password-icon');
+            toggleBtn.addEventListener('click', function () {
+                const isPassword = pwdInput.type === 'password';
+                pwdInput.type = isPassword ? 'text' : 'password';
+                toggleIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+                toggleBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+            });
+
+            // Form submit & Google auth feedback
+            document.getElementById('login-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                const btnLabel = this.querySelector('button[type="submit"] span');
+                if (btnLabel) btnLabel.textContent = 'Authenticating...';
+            });
+            document.getElementById('google-btn').addEventListener('click', function () {
+                const btnLabel = this.querySelector('span');
+                if (btnLabel) btnLabel.textContent = 'Connecting Google OAuth...';
+            });
+        })();
+    </script>
+
+
+</body>
+
+</html>
