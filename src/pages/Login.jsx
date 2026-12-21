@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import AsciiBackground from '../components/AsciiBackground';
+import Footer from '../components/Footer';
 import { getAuthErrorMessage, useAuth } from '../context/AuthContext';
 
 const ASCII_LOGO = `▄▀█ █▀ █▀▀ █ █   █ █ █▀▀ █▀█ █▀ █▀▀
@@ -76,11 +77,11 @@ export default function Login() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full flex flex-col justify-between sm:justify-center items-center px-gutter-md py-gutter-xl overflow-x-hidden bg-black">
+    <div className="relative min-h-[100dvh] w-full flex flex-col justify-between items-center overflow-x-hidden bg-black">
       <AsciiBackground />
 
       {/* Mobile: header top / card middle / footer bottom. Tablet+: single centered glass card */}
-      <div className="relative z-10 w-full max-w-md flex-1 sm:flex-none flex flex-col justify-between sm:justify-center sm:gap-gutter-lg sm:bg-surface-container-low/85 sm:backdrop-blur-md sm:border sm:border-outline-variant sm:p-gutter-xl sm:shadow-[0_0_48px_rgba(255,255,255,0.09)]">
+      <div className="relative z-10 w-full max-w-md flex-1 px-gutter-md py-gutter-xl sm:my-auto sm:flex-none flex flex-col justify-between sm:justify-center sm:gap-gutter-lg sm:bg-surface-container-low/85 sm:backdrop-blur-md sm:border sm:border-outline-variant sm:p-gutter-xl sm:shadow-[0_0_48px_rgba(255,255,255,0.09)]">
         {/* Brand Header */}
         <header className="w-full flex flex-col items-center text-center gap-gutter-sm pt-gutter-md sm:pt-0 sm:border-b sm:border-outline-variant sm:pb-gutter-lg">
           <pre
@@ -208,6 +209,7 @@ export default function Login() {
           </button>
         </footer>
       </div>
+      <Footer />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import AsciiBackground from '../components/AsciiBackground';
+import Footer from '../components/Footer';
 import { buildColoredAsciiHtml, imageToAscii, videoToAscii } from '../utils/ascii';
 import { loadViewerJob } from '../utils/mediaStore';
 
@@ -475,6 +476,7 @@ export default function Viewer() {
           </span>
         </div>
       </footer>
+      <Footer compact />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import AsciiBackground from '../components/AsciiBackground';
+import Footer from '../components/Footer';
 import { useAuth } from '../context/AuthContext';
 import { saveViewerJob } from '../utils/mediaStore';
 
@@ -650,6 +651,7 @@ export default function Dashboard() {
           <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
         </button>
       </footer>
+      <Footer />
     </div>
   );
 }
