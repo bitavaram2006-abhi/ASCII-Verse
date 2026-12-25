@@ -25,7 +25,7 @@ function createParticles(width, height, count) {
       peakAlpha: 0.3 + Math.random() * 0.58,
       phase: Math.random() * Math.PI * 2,
       speed: 0.6 + Math.random() * 2.1,
-      driftY: (Math.random() - 0.5) * 6,
+      driftY: 14 + Math.random() * 26,
       mutateTimer: 0.5 + Math.random() * 3.5,
     });
   }
@@ -96,7 +96,7 @@ export default function AsciiBackground({ opacity = 1, maxCount }) {
         const sparkle = Math.pow(wave, 3.2);
         const alpha = (p.baseAlpha + (p.peakAlpha - p.baseAlpha) * sparkle) * opacity;
 
-        ctx.font = `${p.size}px "JetBrains Mono", ui-monospace, monospace`;
+        ctx.font = `${p.size}px "IBM Plex Mono", ui-monospace, monospace`;
 
         if (sparkle > 0.68) {
           ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';

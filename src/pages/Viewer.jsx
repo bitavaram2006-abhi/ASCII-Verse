@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Check,
   Copy,
-  Download,
+  LogOut,
   Minus,
   Pause,
   Play,
@@ -12,18 +12,28 @@ import {
   Terminal,
 } from 'lucide-react';
 import AsciiBackground from '../components/AsciiBackground';
+import DownloadActions from '../components/DownloadActions';
 import Footer from '../components/Footer';
+import NotificationCenter from '../components/NotificationCenter';
+import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { buildColoredAsciiHtml, imageToAscii, videoToAscii } from '../utils/ascii';
+import {
+  convertVideoToAsciiArtifacts,
+  encodeGifFromCanvases,
+  exportFramesZip,
+  exportImagePng,
+  exportImageTxt,
+  getBaseName,
+  triggerDownload,
+} from '../utils/exporters';
 import { loadViewerJob } from '../utils/mediaStore';
 
 function computeFitFontSize(cols) {
   const viewportWidth = window.innerWidth;
-  // Tighter side padding on mobile (<640px)
   const horizontalPadding = viewportWidth < 640 ? 32 : 96;
   const usableWidth = Math.max(240, viewportWidth - horizontalPadding);
-  // JetBrains Mono character width is roughly 0.6em
   const fit = usableWidth / (cols * 0.62);
-  // Allow smaller font sizes on mobile before falling back to horizontal scroll
   const minFont = viewportWidth < 640 ? 2.5 : 4;
   const maxFont = viewportWidth < 640 ? 10 : 14;
   return Math.max(minFont, Math.min(maxFont, Number(fit.toFixed(1))));
@@ -37,8 +47,13 @@ function formatTime(seconds) {
 }
 
 export default function Viewer() {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const { notify } = useNotifications();
+
   const preRef = useRef(null);
   const latestPlainTextRef = useRef('');
+  const latestFrameRef = useRef(null);
   const pendingFrameRef = useRef(null);
   const videoControllerRef = useRef(null);
   const manualZoomRef = useRef(false);
@@ -53,6 +68,7 @@ export default function Viewer() {
   const [timeInfo, setTimeInfo] = useState({ currentTime: 0, duration: 0 });
   const [fps, setFps] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [busyDownload, setBusyDownload] = useState('');
 
   const isVideo = Boolean(
     job?.fileType?.startsWith('video/') ||
@@ -63,8 +79,10 @@ export default function Viewer() {
     charset: 'classic',
     colorMode: 'white',
     invert: false,
+    includeGif: false,
+    includeFrames: false,
   };
-  const { cols, charset, colorMode, invert } = settings;
+  const { cols, charset, colorMode, invert, includeGif, includeFrames } = settings;
 
   // Load latest job from IndexedDB on mount
   useEffect(() => {
@@ -119,6 +137,7 @@ export default function Viewer() {
       const pre = preRef.current;
       const plainText = frame.lines.join('\n');
       latestPlainTextRef.current = plainText;
+      latestFrameRef.current = frame;
 
       if (!pre) {
         pendingFrameRef.current = frame;
@@ -261,20 +280,83 @@ export default function Viewer() {
     }
   };
 
-  const handleDownloadTxt = () => {
-    const text = latestPlainTextRef.current;
-    if (!text) return;
+  const handleDownloadPng = async () => {
+    if (!latestFrameRef.current) return;
+    setBusyDownload('png');
+    try {
+      const name = await exportImagePng(latestFrameRef.current, settings, job?.fileName);
+      notify(`Saved ${name}`, 'success');
+    } catch (err) {
+      notify(err?.message || 'Could not export PNG. Try again.', 'error');
+    } finally {
+      setBusyDownload('');
+    }
+  };
 
-    const baseName = (job?.fileName || 'ascii-art').replace(/\.[^/.]+$/, '');
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${baseName}-ascii.txt`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+  const handleDownloadTxt = () => {
+    if (!latestPlainTextRef.current) return;
+    setBusyDownload('txt');
+    try {
+      const name = exportImageTxt(latestPlainTextRef.current, job?.fileName);
+      notify(`Saved ${name}`, 'success');
+    } catch (err) {
+      notify(err?.message || 'Could not export TXT. Try again.', 'error');
+    } finally {
+      setBusyDownload('');
+    }
+  };
+
+  const handleExportVideoKind = async (kind) => {
+    if (!job?.file) return;
+    setBusyDownload(kind);
+    try {
+      const artifacts = await convertVideoToAsciiArtifacts(job.file, settings, {
+        fps: 12,
+        captureGif: kind === 'gif',
+        captureFrames: kind === 'frames',
+      });
+
+      if (kind === 'video') {
+        if (!artifacts.videoBlob || artifacts.videoBlob.size === 0) {
+          throw new Error('Could not encode video in this browser. Try GIF or Frames export.');
+        }
+        const outName = `${getBaseName(job.fileName)}-ascii.${artifacts.videoExtension}`;
+        triggerDownload(artifacts.videoBlob, outName);
+        notify(
+          artifacts.isMp4
+            ? `Saved ${outName}`
+            : `Saved ${outName} (MP4 encoding unavailable in this browser)`,
+          'success'
+        );
+      } else if (kind === 'gif') {
+        const blob = encodeGifFromCanvases(
+          artifacts.gifCanvases,
+          settings,
+          artifacts.frameDelayMs
+        );
+        const outName = `${getBaseName(job.fileName)}-ascii.gif`;
+        triggerDownload(blob, outName);
+        notify(`Saved ${outName}`, 'success');
+      } else if (kind === 'frames') {
+        const outName = await exportFramesZip(artifacts.zipFrames, settings, job.fileName);
+        notify(`Saved ${outName}`, 'success');
+      }
+    } catch (err) {
+      notify(err?.message || `Could not export ${kind}. Try again.`, 'error');
+    } finally {
+      setBusyDownload('');
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await logout();
+      notify('Signed out', 'info');
+      navigate('/login', { replace: true });
+    } catch (err) {
+      notify('Could not sign out. Try again.', 'error');
+      console.error('[ASCII Verse] Logout failed:', err);
+    }
   };
 
   const stageBg = invert ? 'bg-white' : 'bg-black';
@@ -291,12 +373,12 @@ export default function Viewer() {
       <AsciiBackground opacity={0.28} />
 
       {/* Top Toolbar */}
-      <header className="relative z-10 w-full border-b border-outline-variant bg-black/90 backdrop-blur-md">
+      <header className="relative z-30 w-full border-b border-outline-variant bg-black/90 backdrop-blur-md">
         <div className="max-w-full mx-auto px-gutter-sm sm:px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm min-w-0">
             <Link
               to="/dashboard"
-              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant px-3 py-1.5 text-[12px] font-medium text-on-surface-variant hover:border-accent hover:text-accent transition-colors shrink-0"
+              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant px-3 py-1.5 text-[12px] font-medium text-on-surface-variant hover:border-accent hover:text-accent transition-colors shrink-0"
             >
               <ArrowLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Dashboard</span>
@@ -304,101 +386,100 @@ export default function Viewer() {
 
             <div className="flex items-center gap-2 min-w-0">
               <Terminal className="w-4 h-4 text-white shrink-0" aria-hidden="true" />
-              <span className="text-[12px] sm:text-[13px] font-semibold text-white truncate max-w-[160px] sm:max-w-[340px]">
+              <span className="text-[12px] sm:text-[13px] font-semibold text-white truncate max-w-[140px] sm:max-w-[300px]">
                 {job?.fileName || 'ASCII Viewer'}
               </span>
             </div>
           </div>
 
-          {status === 'ready' && (
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              {/* Zoom controls */}
-              <div className="inline-flex items-center border border-outline-variant bg-surface-container-low">
-                <button
-                  type="button"
-                  aria-label="Decrease font size"
-                  onClick={() => adjustZoom(-0.5)}
-                  className="min-h-[44px] sm:min-h-0 min-w-[40px] sm:min-w-0 inline-flex items-center justify-center px-2 py-1.5 text-on-surface-variant hover:text-white hover:bg-surface-container transition-colors cursor-pointer"
-                >
-                  <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  title="Tap to auto-fit screen width"
-                  onClick={resetZoom}
-                  className="min-h-[44px] sm:min-h-0 px-2 text-[11px] text-on-surface-variant hover:text-white tabular-nums border-x border-outline-variant cursor-pointer"
-                >
-                  {fontSize}px
-                </button>
-                <button
-                  type="button"
-                  aria-label="Increase font size"
-                  onClick={() => adjustZoom(0.5)}
-                  className="min-h-[44px] sm:min-h-0 min-w-[40px] sm:min-w-0 inline-flex items-center justify-center px-2 py-1.5 text-on-surface-variant hover:text-white hover:bg-surface-container transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {status === 'ready' && (
+              <>
+                <div className="inline-flex items-center border border-outline-variant bg-surface-container-low">
+                  <button
+                    type="button"
+                    aria-label="Decrease font size"
+                    onClick={() => adjustZoom(-0.5)}
+                    className="min-h-[44px] sm:min-h-[36px] min-w-[38px] sm:min-w-0 inline-flex items-center justify-center px-2 py-1.5 text-on-surface-variant hover:text-white hover:bg-surface-container transition-colors cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Tap to auto-fit screen width"
+                    onClick={resetZoom}
+                    className="min-h-[44px] sm:min-h-[36px] px-2 text-[11px] text-on-surface-variant hover:text-white tabular-nums border-x border-outline-variant cursor-pointer"
+                  >
+                    {fontSize}px
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Increase font size"
+                    onClick={() => adjustZoom(0.5)}
+                    className="min-h-[44px] sm:min-h-[36px] min-w-[38px] sm:min-w-0 inline-flex items-center justify-center px-2 py-1.5 text-on-surface-variant hover:text-white hover:bg-surface-container transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
 
-              {/* Video Play/Pause */}
-              {isVideo && (
+                {isVideo && (
+                  <button
+                    type="button"
+                    onClick={handleTogglePlay}
+                    className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 bg-surface-container-low text-white border border-white/40 px-3 py-1.5 text-[12px] font-medium hover:border-white transition-colors cursor-pointer"
+                  >
+                    {isPlaying ? (
+                      <>
+                        <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Play</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={handleTogglePlay}
-                  className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 bg-accent text-black border border-accent px-3.5 py-1.5 text-[12px] font-semibold hover:bg-[#e4e4e7] transition-colors shadow-[0_0_16px_rgba(255,255,255,0.28)] cursor-pointer"
+                  onClick={handleCopy}
+                  className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant px-3 py-1.5 text-[12px] text-white hover:border-accent hover:text-accent transition-colors cursor-pointer"
                 >
-                  {isPlaying ? (
+                  {copied ? (
                     <>
-                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Pause</span>
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Copied</span>
                     </>
                   ) : (
                     <>
-                      <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Play</span>
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">Copy</span>
                     </>
                   )}
                 </button>
-              )}
+              </>
+            )}
 
-              {/* Copy */}
+            <NotificationCenter compactMobile />
+
+            {user && (
               <button
                 type="button"
-                onClick={handleCopy}
-                className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant px-3 py-1.5 text-[12px] text-white hover:border-accent hover:text-accent transition-colors cursor-pointer"
+                onClick={handleSignOut}
+                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant px-3 py-1.5 text-[12px] font-medium text-white hover:border-white transition-colors cursor-pointer whitespace-nowrap"
               >
-                {copied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Copy</span>
-                  </>
-                )}
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign out</span>
               </button>
-
-              {/* Download .txt for images */}
-              {!isVideo && (
-                <button
-                  type="button"
-                  onClick={handleDownloadTxt}
-                  className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 bg-accent text-black border border-accent px-3.5 py-1.5 text-[12px] font-semibold hover:bg-[#e4e4e7] transition-colors shadow-[0_0_16px_rgba(255,255,255,0.28)] cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="sm:hidden">.txt</span>
-                  <span className="hidden sm:inline">Download as .txt</span>
-                </button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </header>
 
-      {/* Main Viewer Stage (auto-fit font + horizontal scroll fallback) */}
-      <main className="relative z-10 flex-1 w-full p-2 sm:p-gutter-lg flex flex-col min-w-0">
+      {/* Main Viewer Stage */}
+      <main className="relative z-10 flex-1 w-full p-2 sm:p-gutter-lg flex flex-col gap-4 min-w-0">
         {status === 'loading' || status === 'converting' ? (
           <div className="flex-1 min-h-[320px] sm:min-h-[420px] border border-outline-variant bg-black/90 flex items-center justify-center">
             <p className="text-[12px] uppercase tracking-[0.2em] text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.65)]">
@@ -415,7 +496,7 @@ export default function Viewer() {
             </p>
             <Link
               to="/dashboard"
-              className="min-h-[48px] inline-flex items-center gap-2 bg-accent text-black border border-accent px-5 py-2.5 text-[12px] font-semibold hover:bg-[#e4e4e7] transition-colors shadow-[0_0_18px_rgba(255,255,255,0.28)]"
+              className="btn-white-bloom min-h-[48px] inline-flex items-center gap-2 px-5 py-2.5 text-[12px] font-semibold"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Go to Dashboard</span>
@@ -423,7 +504,7 @@ export default function Viewer() {
           </div>
         ) : status === 'error' ? (
           <div className="flex-1 min-h-[320px] sm:min-h-[420px] border border-error/60 bg-error/10 p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-md">
-            <p className="text-[14px] text-error">{errorMessage}</p>
+            <p className="text-[14px] text-[#ffb4ae]">{errorMessage}</p>
             <Link
               to="/dashboard"
               className="min-h-[48px] inline-flex items-center gap-2 bg-surface-container-low border border-outline-variant px-4 py-2 text-[12px] text-white hover:border-accent"
@@ -433,17 +514,33 @@ export default function Viewer() {
             </Link>
           </div>
         ) : (
-          <div
-            className={`flex-1 min-h-[320px] sm:min-h-[420px] border border-outline-variant ${stageBg} p-2 sm:p-gutter-lg flex items-center justify-start sm:justify-center overflow-x-auto overflow-y-auto transition-colors`}
-          >
-            <pre
-              ref={preRef}
-              style={{ fontSize: `${fontSize}px`, lineHeight: 1 }}
-              className={`font-mono whitespace-pre select-text m-0 mx-auto ${
-                colorMode === 'original' ? '' : stageTextColor
-              }`}
+          <>
+            <div
+              className={`flex-1 min-h-[320px] sm:min-h-[420px] border border-outline-variant ${stageBg} p-2 sm:p-gutter-lg flex items-center justify-start sm:justify-center overflow-x-auto overflow-y-auto transition-colors`}
+            >
+              <pre
+                ref={preRef}
+                style={{ fontSize: `${fontSize}px`, lineHeight: 1 }}
+                className={`font-mono whitespace-pre select-text m-0 mx-auto ${
+                  colorMode === 'original' ? '' : stageTextColor
+                }`}
+              />
+            </div>
+
+            {/* Download Buttons directly under result preview */}
+            <DownloadActions
+              isVideo={isVideo}
+              onDownloadPng={handleDownloadPng}
+              onDownloadTxt={handleDownloadTxt}
+              onDownloadVideo={() => handleExportVideoKind('video')}
+              onDownloadGif={() => handleExportVideoKind('gif')}
+              onDownloadFrames={() => handleExportVideoKind('frames')}
+              showGif={Boolean(includeGif)}
+              showFrames={Boolean(includeFrames)}
+              busyAction={busyDownload}
+              videoExtension="mp4"
             />
-          </div>
+          </>
         )}
       </main>
 

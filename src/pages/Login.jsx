@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import AsciiBackground from '../components/AsciiBackground';
 import Footer from '../components/Footer';
 import { getAuthErrorMessage, useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 
 const ASCII_LOGO = `▄▀█ █▀ █▀▀ █ █   █ █ █▀▀ █▀█ █▀ █▀▀
 █▀█ ▄█ █▄▄ █ █   ▀▄▀ ██▄ █▀▄ ▄█ ██▄`;
@@ -12,6 +13,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, loading, login, signup, loginWithGoogle } = useAuth();
+  const { notify } = useNotifications();
 
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
@@ -45,14 +47,15 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      if (isSignup) {
-        await signup(trimmedEmail, password);
-      } else {
-        await login(trimmedEmail, password);
-      }
+      const cred = isSignup
+        ? await signup(trimmedEmail, password)
+        : await login(trimmedEmail, password);
+      notify(`Signed in as ${cred.user?.email || trimmedEmail}`, 'success');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(getAuthErrorMessage(err));
+      const msg = getAuthErrorMessage(err);
+      setError(msg);
+      notify(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -62,10 +65,13 @@ export default function Login() {
     setError('');
     setGoogleSubmitting(true);
     try {
-      await loginWithGoogle();
+      const cred = await loginWithGoogle();
+      notify(`Signed in as ${cred.user?.email || cred.user?.displayName || 'operator'}`, 'success');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(getAuthErrorMessage(err));
+      const msg = getAuthErrorMessage(err);
+      setError(msg);
+      notify(msg, 'error');
     } finally {
       setGoogleSubmitting(false);
     }

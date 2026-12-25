@@ -27,7 +27,7 @@ function escapeHtml(ch) {
 /**
  * Convert an already-drawn canvas frame into ASCII lines (and optional per-pixel colors).
  */
-function frameToAscii(ctx, width, height, { charset = 'classic', invert = false, includeColors = false } = {}) {
+export function frameToAscii(ctx, width, height, { charset = 'classic', invert = false, includeColors = false } = {}) {
   const ramp = resolveRamp(charset);
   const maxIndex = ramp.length - 1;
   const { data } = ctx.getImageData(0, 0, width, height);
